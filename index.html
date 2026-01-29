@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fruit Math Adventure</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #f0fdf4;
+            margin: 0;
+            overflow: hidden; /* Prevent scrollbars during fruit rain */
+            height: 100vh;
+        }
+
+        #game-container {
+            text-align: center;
+            padding: 20px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            margin-top: 20px;
+            width: 90%;
+            max-width: 600px;
+            z-index: 10;
+        }
+
+        .plates-container {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+        }
+
+        .plate {
+            width: 200px;
+            height: 100px;
+            background: #e2e8f0;
+            border-radius: 50%;
+            border: 4px solid #cbd5e0;
+            position: relative;
+            display: flex;
+            flex-wrap: wrap;
+            align-content: center;
+            justify-content: center;
+            padding: 10px;
+        }
+
+        .fruit {
+            font-size: 2rem;
+            cursor: pointer;
+            user-select: none;
+            transition: transform 0.2s;
+        }
+
+        .fruit:hover { transform: scale(1.2); }
+
+        #question { font-size: 2rem; margin-bottom: 20px; }
+        input { font-size: 1.5rem; width: 60px; text-align: center; padding: 5px; border-radius: 10px; border: 2px solid #ccc; }
+        
+        #btn-submit {
+            font-size: 1.5rem;
+            padding: 10px 20px;
+            background-color: #4ade80;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        /* Fruit Rain Styling */
+        .confetti {
+            position: absolute;
+            top: -50px;
+            font-size: 2rem;
+            pointer-events: none;
+            animation: fall linear forwards;
+        }
+
+        @keyframes fall {
+            to { transform: translateY(110vh) rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <h1>🍓 Fruit Math! 🍎</h1>
+        <div id="question-text">How many fruits are there in total?</div>
+        
+        <div class="plates-container">
+            <div id="plate-left" class="plate"></div>
+            <div id="plate-right" class="plate"></div>
+        </div>
+
+        <div id="question">
+            <span id="num1">0</span> + <span id="num2">0</span> = 
+            <input type="number" id="answer-input" autofocus>
+        </div>
+        
+        <button id="btn-submit" onclick="checkAnswer()">Check Answer!</button>
+        <p id="feedback"></p>
+    </div>
+
+    <script>
+        let correctResult = 0;
+        const fruitIcons = ['🍎', '🍐', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓'];
+
+        // Function to create the sound effect (Synthesized Beep)
+        function playWinSound() {
+            const context = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = context.createOscillator();
+            const gain = context.createGain();
+
+            oscillator.type = 'sine';
+            oscillator.connect(gain);
+            gain.connect(context.destination);
+
+            // Play a little "bing-bong" melody
+            oscillator.frequency.setValueAtTime(523.25, context.currentTime); // C5
+            oscillator.start();
+            oscillator.frequency.exponentialRampToValueAtTime(880, context.currentTime + 0.1); // A5
+            
+            gain.gain.setValueAtTime(0.1, context.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, context.currentTime + 0.5);
+
+            oscillator.stop(context.currentTime + 0.5);
+        }
+
+        // Function to trigger fruit rain
+        function fruitRain() {
+            for (let i = 0; i < 40; i++) {
+                const fruit = document.createElement('div');
+                fruit.className = 'confetti';
+                fruit.innerText = fruitIcons[Math.floor(Math.random() * fruitIcons.length)];
+                fruit.style.left = Math.random() * 100 + 'vw';
+                fruit.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                fruit.style.opacity = Math.random();
+                document.body.appendChild(fruit);
+
+                // Remove element after animation
+                setTimeout(() => fruit.remove(), 4000);
+            }
+        }
+
+        function generateQuestion() {
+            const n1 = Math.floor(Math.random() * 6); // 0 to 5
+            const n2 = Math.floor(Math.random() * 6); // 0 to 5
+            correctResult = n1 + n2;
+
+            document.getElementById('num1').innerText = n1;
+            document.getElementById('num2').innerText = n2;
+            document.getElementById('answer-input').value = "";
+            document.getElementById('feedback').innerText = "";
+
+            const plateLeft = document.getElementById('plate-left');
+            const plateRight = document.getElementById('plate-right');
+            plateLeft.innerHTML = "";
+            plateRight.innerHTML = "";
+
+            const currentFruit = fruitIcons[Math.floor(Math.random() * fruitIcons.length)];
+
+            for(let i=0; i<n1; i++) {
+                let f = document.createElement('span');
+                f.className = 'fruit';
+                f.innerText = currentFruit;
+                plateLeft.appendChild(f);
+            }
+            for(let i=0; i<n2; i++) {
+                let f = document.createElement('span');
+                f.className = 'fruit';
+                f.innerText = currentFruit;
+                plateRight.appendChild(f);
+            }
+        }
+
+        function checkAnswer() {
+            const userAnswer = parseInt(document.getElementById('answer-input').value);
+            const feedback = document.getElementById('feedback');
+
+            if (userAnswer === correctResult) {
+                feedback.innerText = "Correct! Well done! 🎉";
+                feedback.style.color = "green";
+                playWinSound();
+                fruitRain();
+                setTimeout(generateQuestion, 3000); // New question after 3 seconds
+            } else {
+                feedback.innerText = "Not quite, try counting again! 🧐";
+                feedback.style.color = "red";
+            }
+        }
+
+        // Start game
+        generateQuestion();
+    </script>
+</body>
+</html>
